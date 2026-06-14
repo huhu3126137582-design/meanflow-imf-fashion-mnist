@@ -35,6 +35,7 @@ MANIFEST
 logs/
 images/
 checkpoints/
+data/
 
 # Installer logs
 pip-log.txt

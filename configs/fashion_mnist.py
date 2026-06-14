@@ -13,6 +13,7 @@ config = dict(
     scheduler=dict(warmup_steps=2500, min_lr_ratio=0.1),
     log_step=500,
     sample_step=500,
+    ckpt_step=2000,
     sample_nrow=10,
     sample_classes=None,
     model=dict(

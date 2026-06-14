@@ -47,7 +47,7 @@ def build_dataset(cfg):
         return torchvision.datasets.FashionMNIST(
             root=cfg["data_root"],
             train=True,
-            download=False,
+            download=True,
             transform=T.Compose([
                 T.Resize((cfg["image_size"], cfg["image_size"])),
                 T.ToTensor(),
