@@ -1,0 +1,52 @@
+{
+  "evaluation": {
+    "metric": "FashionMNIST-FID",
+    "num_generated_samples": 10000,
+    "samples_per_class": 1000,
+    "seed": 0,
+    "cfg_scale": 4.25,
+    "feature_version": "prelogits-128-v1",
+    "feature_dim": 128,
+    "classifier_test_accuracy": 0.9485,
+    "classifier_sha256": "41bb41528e335c526a3fee62c87306198bc971ad5018d097bf2a63a428dbc757",
+    "real_stats_sha256": "6c1a429dffac196251b836290abe4d4bb995ca648f8d4f94e9353b92b047d4e2"
+  },
+  "models": {
+    "imf": {
+      "checkpoint": "step_0152000.pt",
+      "checkpoint_sha256": "a987525010b6f0cbc6118c7f14c00443c827d8117fc2bf3ff0e41f6fc74a208f",
+      "results": {
+        "nfe_1": {
+          "FashionMNIST-FID": 10.41470621204141,
+          "pre_clamp_out_of_range_pixel_ratio": 0.6302697265625
+        },
+        "nfe_2": {
+          "FashionMNIST-FID": 2.2964359989182412,
+          "pre_clamp_out_of_range_pixel_ratio": 0.43270517578125
+        },
+        "nfe_4": {
+          "FashionMNIST-FID": 1.0409604349099624,
+          "pre_clamp_out_of_range_pixel_ratio": 0.45717216796875
+        }
+      }
+    },
+    "meanflow": {
+      "checkpoint": "step_0166000.pt",
+      "checkpoint_sha256": "0da4a33a7c8d992723d18964dc6b20a8cdba73e9e6a9f5f544c5ce0ff3eb7b45",
+      "results": {
+        "nfe_1": {
+          "FashionMNIST-FID": 10.313411621917751,
+          "pre_clamp_out_of_range_pixel_ratio": 0.6794078125
+        },
+        "nfe_2": {
+          "FashionMNIST-FID": 2.5885350974945993,
+          "pre_clamp_out_of_range_pixel_ratio": 0.4035083984375
+        },
+        "nfe_4": {
+          "FashionMNIST-FID": 1.2720821642962648,
+          "pre_clamp_out_of_range_pixel_ratio": 0.3194322265625
+        }
+      }
+    }
+  }
+}

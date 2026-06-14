@@ -31,9 +31,10 @@ class Normalizer:
         elif self.mode == 'mean_std':
             return (x - self.mean.to(x.device)) / self.std.to(x.device)
 
-    def unnorm(self, x):
+    def unnorm(self, x, clamp=True):
         if self.mode == 'minmax':
-            x = x.clip(-1, 1)
+            if clamp:
+                x = x.clip(-1, 1)
             return (x + 1) * 0.5
         elif self.mode == 'mean_std':
             return x * self.std.to(x.device) + self.mean.to(x.device)
@@ -211,18 +212,25 @@ class MeanFlow:
         return mf_loss + fm_loss, mse_val
 
     @torch.no_grad()
-    def sample_each_class(self, model, n_per_class, classes=None,
-                          sample_steps=5, device='cuda'):
+    def sample_from_noise(self, model, noise, classes, sample_steps=5,
+                          clamp_output=True):
         model.eval()
+        if noise.ndim != 4:
+            raise ValueError(f"noise must be 4D, received shape {tuple(noise.shape)}")
+        expected_shape = (self.channels, self.image_size, self.image_size)
+        if tuple(noise.shape[1:]) != expected_shape:
+            raise ValueError(
+                f"noise must have shape [B, {expected_shape[0]}, "
+                f"{expected_shape[1]}, {expected_shape[2]}]"
+            )
+        if classes.ndim != 1 or classes.shape[0] != noise.shape[0]:
+            raise ValueError("classes must be [B] and match the noise batch size")
+        if sample_steps < 1:
+            raise ValueError("sample_steps must be at least 1")
 
-        if classes is None:
-            c = torch.arange(self.num_classes, device=device).repeat(n_per_class)
-        else:
-            c = torch.tensor(classes, device=device).repeat(n_per_class)
-
-        z = torch.randn(
-            c.shape[0], self.channels, self.image_size, self.image_size, device=device
-        )
+        z = noise
+        c = classes.to(device=z.device, dtype=torch.long)
+        device = z.device
 
         t_vals = torch.linspace(1.0, 0.0, sample_steps + 1, device=device)
         _, _, w = self.sample_t_r(c.shape[0], device, sample_cfg=False)
@@ -237,5 +245,30 @@ class MeanFlow:
             _, v = model(z, t, r, y=c, w=w)
             z = z - (t_ - r_) * v
 
-        z = self.normer.unnorm(z)
-        return z
+        return self.normer.unnorm(z, clamp=clamp_output)
+
+    @torch.no_grad()
+    def sample_each_class(self, model, n_per_class, classes=None,
+                          sample_steps=5, device='cuda', initial_noise=None,
+                          clamp_output=True):
+        if classes is None:
+            c = torch.arange(self.num_classes, device=device).repeat(n_per_class)
+        else:
+            c = torch.tensor(classes, device=device).repeat(n_per_class)
+
+        if initial_noise is None:
+            initial_noise = torch.randn(
+                c.shape[0], self.channels, self.image_size, self.image_size,
+                device=device
+            )
+        elif initial_noise.shape[0] != c.shape[0]:
+            raise ValueError(
+                "initial_noise batch size must match the requested class samples"
+            )
+        return self.sample_from_noise(
+            model=model,
+            noise=initial_noise,
+            classes=c,
+            sample_steps=sample_steps,
+            clamp_output=clamp_output,
+        )

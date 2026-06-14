@@ -6,6 +6,30 @@ import math
 from torch.nn.attention import sdpa_kernel, SDPBackend
 from timm.models.vision_transformer import PatchEmbed, Mlp
 
+if not hasattr(nn, 'RMSNorm'):
+    class _RMSNormShim(nn.Module):
+        def __init__(self, normalized_shape, eps=1e-6, elementwise_affine=True):
+            super().__init__()
+            if isinstance(normalized_shape, int):
+                normalized_shape = (normalized_shape,)
+            self.normalized_shape = tuple(normalized_shape)
+            self.eps = eps
+            self.elementwise_affine = elementwise_affine
+            if elementwise_affine:
+                self.weight = nn.Parameter(torch.ones(self.normalized_shape))
+            else:
+                self.register_parameter('weight', None)
+
+        def forward(self, x):
+            dims = tuple(range(-len(self.normalized_shape), 0))
+            rms = x.float().pow(2).mean(dim=dims, keepdim=True).add(self.eps).rsqrt()
+            out = (x.float() * rms).to(x.dtype)
+            if self.weight is not None:
+                out = out * self.weight
+            return out
+
+    nn.RMSNorm = _RMSNormShim
+
 
 def expand_ada_params(param, x):
     """Expand global (B, D) adaLN params to (B, T, D); pass through token-level params."""

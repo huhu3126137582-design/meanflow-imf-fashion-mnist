@@ -21,6 +21,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--config', type=str, required=True)
     parser.add_argument('--run_suffix', type=str, default=None)
+    parser.add_argument('--resume', type=str, default=None, help='checkpoint path to resume from')
     args = parser.parse_args()
 
     spec = importlib.util.spec_from_file_location('train_config', args.config)
@@ -48,6 +49,10 @@ if __name__ == '__main__':
         vae = AutoencoderKL.from_pretrained(cfg['vae_id']).to(accelerator.device)
 
     model = MFDiT(**cfg['model']).to(accelerator.device)
+    if args.resume:
+        model.load_state_dict(torch.load(args.resume, map_location='cpu'))
+        if accelerator.is_main_process:
+            print(f"Loaded checkpoint from {args.resume}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
 
     scheduler = None
@@ -67,6 +72,12 @@ if __name__ == '__main__':
             return min_lr_ratio + (1.0 - min_lr_ratio) * cosine
 
         scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+        if args.resume:
+            import re
+            m = re.search(r'step_(\d+)\.pt', args.resume)
+            if m:
+                for _ in range(int(m.group(1))):
+                    scheduler.step()
 
     mf_cfg = dict(cfg['meanflow'])
     mf_cfg['channels'] = cfg['model']['in_channels']
@@ -116,12 +127,20 @@ if __name__ == '__main__':
             f.write(f"Model size: {n_params / 1e6:.2f}M\n\n")
 
     global_step = 0
+    if args.resume:
+        import re
+        m = re.search(r'step_(\d+)\.pt', args.resume)
+        if m:
+            global_step = int(m.group(1))
+
     grad_clip = cfg['grad_clip']
     losses = log_fm_loss = log_mf_loss = log_mf_v_mse = log_grad_norm = 0.0
 
     model.train()
     pbar = tqdm(
-        range(cfg['n_steps']),
+        range(global_step, cfg['n_steps']),
+        initial=global_step,
+        total=cfg['n_steps'],
         desc=cfg['name'],
         dynamic_ncols=True,
         disable=not accelerator.is_main_process,
@@ -183,6 +202,15 @@ if __name__ == '__main__':
                 )
             accelerator.wait_for_everyone()
             model.train()
+
+        ckpt_interval = cfg.get('ckpt_step', 2000)
+        if global_step % ckpt_interval == 0:
+            if accelerator.is_main_process:
+                accelerator.save(
+                    model_module.state_dict(),
+                    os.path.join(cfg['ckpt_dir'], f'step_{global_step:07d}.pt'),
+                )
+            accelerator.wait_for_everyone()
 
     if accelerator.is_main_process:
         accelerator.save(
