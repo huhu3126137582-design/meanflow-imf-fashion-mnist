@@ -21,13 +21,36 @@ better.
 Full machine-readable results and checkpoint hashes are available in
 [`results/metrics.json`](results/metrics.json).
 
-### iMF
+### Sample visualizations
+
+The grids below are the best-checkpoint sample sheets produced during
+evaluation, sourced from
+[`logs/fashion_mnist_imf`](logs/fashion_mnist_imf) (iMF) and
+[`logs/fashion_mnist_mf`](logs/fashion_mnist_mf) (MeanFlow). Each grid is a
+class-conditional sample sheet with the same seed and CFG `4.25` as the FID
+scores above:
+
+- **Columns (10):** one per Fashion-MNIST class, left to right — T-shirt/top,
+  Trouser, Pullover, Dress, Coat, Sandal, Shirt, Sneaker, Bag, Ankle boot.
+- **Rows (8):** eight independent samples per class.
+- **NFE (number of function evaluations):** how many sampling steps the model
+  takes. NFE 1 is single-step generation; NFE 2 and 4 trade more compute for
+  sharper, more coherent samples. Reading each row left to right shows how
+  quality improves as the step budget grows.
+
+At NFE 1 both models already produce recognizable garments, but fine structure
+(straps, prints, sole detail) is softer; by NFE 4 textures and silhouettes are
+noticeably crisper. This matches the FID trend in the table — both models
+improve sharply from NFE 1 to NFE 2/4, with iMF leading at NFE 2 and 4 and
+MeanFlow marginally ahead at NFE 1.
+
+#### iMF
 
 | NFE 1 | NFE 2 | NFE 4 |
 |---|---|---|
 | ![iMF NFE 1](results/imf/grid_nfe1.png) | ![iMF NFE 2](results/imf/grid_nfe2.png) | ![iMF NFE 4](results/imf/grid_nfe4.png) |
 
-### MeanFlow
+#### MeanFlow
 
 | NFE 1 | NFE 2 | NFE 4 |
 |---|---|---|
